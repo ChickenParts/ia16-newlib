@@ -147,6 +147,12 @@ __register_exitproc (int type,
 	args->_is_cxa |= (1 << p->_ind);
     }
   p->_fns[p->_ind++] = fn;
+#ifdef IA16_CLANG_DOS_EXIT_HOOKS
+  /* A live registration brings in the actual exit-procedure walker.  The
+     startup and exit paths need not pull it in for applications without
+     registrations. */
+  __ia16_exitprocs_handler = __call_exitprocs;
+#endif
 #ifndef __SINGLE_THREAD__
   __lock_release_recursive(__atexit_recursive_mutex);
 #endif

@@ -26,7 +26,9 @@
 #include <sys/lock.h>
 #include "local.h"
 
+#ifndef IA16_CLANG_DOS_EXIT_HOOKS
 void (*__stdio_exit_handler) (void);
+#endif
 
 __FILE __sf[3];
 

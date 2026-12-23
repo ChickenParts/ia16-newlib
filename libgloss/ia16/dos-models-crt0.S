@@ -874,7 +874,7 @@ __msdos_crt_exit:
 #ifdef IA16_CLANG_INITFINI
 	.section .text, "ax"
 
-/* Register cleanup before running constructors, so exit() from main or a
+/* Arrange cleanup before running constructors, so exit() from main or a
    constructor follows the same finalization path.  _exit() still bypasses it. */
 .Lclang_init:
 	pushw	%bx
@@ -882,22 +882,32 @@ __msdos_crt_exit:
 	pushw	%di
 	pushw	%bp
 #if defined(__IA16_CMODEL_IS_FAR_TEXT) || defined(__FAR_CODE__)
-	/* atexit stores a far function pointer in medium/large models. */
+	/* The cleanup callback has a far function pointer in medium/large. */
 	SEG_RELOC_ (.+1, __ia16_clang_fini)
 	movw	$0, %ax
 	pushw	%ax
 	movw	$__ia16_clang_fini, %ax
 	pushw	%ax
+#ifdef IA16_CLANG_DOS_EXIT_HOOKS
+	CALL_ (__ia16_set_fini_handler)
+#else
 	CALL_ (atexit)
+#endif
 	addw	$4, %sp
 #else
 	movw	$__ia16_clang_fini, %ax
 	pushw	%ax
+#ifdef IA16_CLANG_DOS_EXIT_HOOKS
+	callw	__ia16_set_fini_handler
+#else
 	callw	atexit
+#endif
 	addw	$2, %sp
 #endif
+#ifndef IA16_CLANG_DOS_EXIT_HOOKS
 	testw	%ax, %ax
 	jnz	.Lclang_init_failed
+#endif
 	movw	$__ia16_preinit_array_start, %si
 	movw	$__ia16_preinit_array_end, %di
 	callw	.Lclang_walk_forward
@@ -912,10 +922,12 @@ __msdos_crt_exit:
 	popw	%si
 	popw	%bx
 	retw
+#ifndef IA16_CLANG_DOS_EXIT_HOOKS
 .Lclang_init_failed:
 	movw	$127, %ax
 	pushw	%ax
 	CALL_ (_exit)
+#endif
 
 	.global __ia16_clang_fini
 __ia16_clang_fini:

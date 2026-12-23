@@ -178,6 +178,7 @@ module IA16ClangSysroot
           %w[libc/stdlib/environ.c libc/stdlib/abort.c libc/syscalls/sysgetpid.c
              libc/reent/linkr.c libc/reent/signalr.c].include?(relative)
       end
+      libc_sources << @source / 'newlib/libc/machine/ia16/exit-hooks.c'
       libm_sources = source_files(variables.words('libm_a_SOURCES'), 'newlib')
       raise "#{model}: configured Newlib source list is empty" if libc_sources.empty? || libm_sources.empty?
       @manifest['models'][model.to_s]['newlib_sources'] = {
@@ -303,7 +304,8 @@ module IA16ClangSysroot
       base_flags = ['--target=' + TARGET, '-march=8086', "-mmemory-model=#{model}",
                     '-std=gnu17', '-Oz', '-femulated-tls', '-ffreestanding', '-fno-builtin',
                     '-nostdinc', '-D_LIBC', '-DREENTRANT_SYSCALLS_PROVIDED', '-DHAVE_RENAME',
-                    '-DPREFER_SIZE_OVER_SPEED', '-D_COMPILING_NEWLIB', '-D_HAVE_INIT_FINI'] + include_flags
+                    '-DPREFER_SIZE_OVER_SPEED', '-D_COMPILING_NEWLIB', '-D_HAVE_INIT_FINI',
+                    '-DIA16_CLANG_DOS_EXIT_HOOKS'] + include_flags
       libc_objects = newlib_objects(libc_sources, object_root / 'libc', 'libc', base_flags)
       libm_objects = newlib_objects(libm_sources, object_root / 'libm', 'libm',
                                     base_flags + ['-fbuiltin', '-fno-math-errno'])
@@ -338,7 +340,7 @@ module IA16ClangSysroot
       end
       startup_source = libgloss / 'dos-models-crt0.S'
       startup = model_root_l / MODELS.fetch(model).fetch(:startup)
-      (@object_commands ||= {})[startup] = [startup_source, ccflags]
+      (@object_commands ||= {})[startup] = [startup_source, ccflags + ['-DIA16_CLANG_DOS_EXIT_HOOKS']]
       [objects, startup]
     end
 

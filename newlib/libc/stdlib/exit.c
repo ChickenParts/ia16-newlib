@@ -52,12 +52,30 @@ Supporting OS subroutines required: <<_exit>>.
 void
 exit (int code)
 {
+#ifdef IA16_CLANG_DOS_EXIT_HOOKS
+  if (__ia16_exitprocs_handler != NULL)
+    (*__ia16_exitprocs_handler) (code, NULL);
+
+  /* The CRT finalizer is equivalent to the first atexit registration, but
+     needs no registration table.  Clear it before calling it, just as the
+     exit-procedure walker removes a callback before invocation. */
+  void (*fini) (void) = __ia16_fini_handler;
+  if (fini != NULL)
+    {
+      __ia16_fini_handler = NULL;
+      fini ();
+      /* A finalizer may itself have registered additional exit handlers. */
+      if (__ia16_exitprocs_handler != NULL)
+        (*__ia16_exitprocs_handler) (code, NULL);
+    }
+#else
 #ifdef _LITE_EXIT
   /* Refer to comments in __atexit.c for more details of lite exit.  */
   void __call_exitprocs (int, void *) __attribute__((weak));
   if (__call_exitprocs)
 #endif
     __call_exitprocs (code, NULL);
+#endif
 
   if (__stdio_exit_handler != NULL)
     (*__stdio_exit_handler) ();

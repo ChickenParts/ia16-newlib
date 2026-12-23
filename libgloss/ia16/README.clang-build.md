@@ -131,3 +131,22 @@ the guest runtime suite for each installed profile.
 The earlier `build-clang-sysroot.py` path only describes the historical
 small-model setup. Do not use it to build or qualify medium, compact, or large
 profiles.
+
+## Application exit and smaller DOS programs
+
+The Clang-built profiles use optional exit hooks in every memory model. The
+normal startup sets the finalizer callback directly, and `atexit`, `on_exit`,
+and `__cxa_atexit` install the exit-procedure walker when a registration
+succeeds. Stdio installs its own cleanup callback upon initialization. An
+empty main therefore links the normal startup and `exit` without the atexit
+registry or stdio FILE tables. Return from main, explicit `exit`, recursive
+exit, and finalizer ordering retain their normal behavior. `_exit` bypasses
+these C cleanup hooks.
+
+Run `ruby tests/exit-hooks/run.rb --profile PATH --out DIR --lto full` from
+`libgloss/ia16` for the targeted qualification. The native lane uses
+`--lto native`. The runner checks link-map provider selection, exact exit
+statuses, callback order, C++/on_exit registration, and buffered output for
+all five models. The small-model raw MZ fixture compiles without startup or
+standard libraries against the normal `dos-clang-small.ld` script. See the
+LLVM `IA16RawEntry.md` guide for the entry and linker-symbol contract.
