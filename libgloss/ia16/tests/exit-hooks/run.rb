@@ -35,6 +35,7 @@ options[:models].each do |model|
     'CTOR' => ['cleanup.c', '-DNO_REGISTRATION', 42, 'MD', :no_cleanup],
     'CTEXIT' => ['cleanup.c', '-DEXIT_IN_CONSTRUCTOR', 42, 'IADL', :atexit],
     'CXA' => ['cxa.c', '', 42, 'ACB', :atexit],
+    'CXAALL' => ['cxa.c', '-DFINALIZE_ALL', 42, 'CBAD', :atexit],
     'BUFFER' => ['buffered.c', '', 42, 'BUFFERED', :stdio],
     'BUFDIR' => ['buffered.c', '-DDIRECT_EXIT', 42, '', :stdio]
   }

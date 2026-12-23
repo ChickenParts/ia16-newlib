@@ -56,18 +56,7 @@ exit (int code)
   if (__ia16_exitprocs_handler != NULL)
     (*__ia16_exitprocs_handler) (code, NULL);
 
-  /* The CRT finalizer is equivalent to the first atexit registration, but
-     needs no registration table.  Clear it before calling it, just as the
-     exit-procedure walker removes a callback before invocation. */
-  void (*fini) (void) = __ia16_fini_handler;
-  if (fini != NULL)
-    {
-      __ia16_fini_handler = NULL;
-      fini ();
-      /* A finalizer may itself have registered additional exit handlers. */
-      if (__ia16_exitprocs_handler != NULL)
-        (*__ia16_exitprocs_handler) (code, NULL);
-    }
+  __ia16_run_fini (code);
 #else
 #ifdef _LITE_EXIT
   /* Refer to comments in __atexit.c for more details of lite exit.  */
